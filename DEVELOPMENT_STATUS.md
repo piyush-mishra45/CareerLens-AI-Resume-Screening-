@@ -20,3 +20,7 @@ Vite production build succeeded. Chromium smoke test against FastAPI exercised a
 ## Remaining verification
 
 Windows PowerShell and Docker Compose were not run here. The Sentence Transformer adapter was tested with a substitute encoder. Real pretrained weights were not downloaded or evaluated. The app uses TF-IDF by default. Scores are not calibrated on hiring data. This is a local development project.
+
+## Vercel bundle update
+
+See VERCEL.md. Tested with Python 3.12 on Linux. The full suite passed 25 tests. The lighter environment passed 20 and skipped 5 comparisons that require scikit-learn. One TestClient deprecation warning occurred. Separate HTTP checks used just the runtime dependencies and covered the dashboard, sign-up, login, PDF/DOCX, matching, rankings and interview questions. An isolated runtime dependency install measured about 58 MB before imports and 73 MB after local bytecode caching. Vercel packaging, live deployment, Windows and production database migrations were not performed.

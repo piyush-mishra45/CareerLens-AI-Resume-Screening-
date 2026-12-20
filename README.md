@@ -37,7 +37,7 @@ From the extracted project root in a fresh PowerShell window, with no .env yet, 
 Set-Location backend
 py -3.12 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
-& $py -m pip install -r requirements.txt
+& $py -m pip install -r requirements-local.txt
 $env:JWT_SECRET = & $py -c "import secrets; print(secrets.token_hex(32))"
 $env:DATABASE_URL = "sqlite:///./career.db"
 & $py -m alembic upgrade head

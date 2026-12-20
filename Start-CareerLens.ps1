@@ -33,7 +33,7 @@ if ($Rebuild -or !(Test-Path "frontend\dist\index.html")) {
     } finally { Pop-Location }
 }
 Set-Location backend
-Invoke-Checked $Python @("-m","pip","install","-r","requirements.txt")
+Invoke-Checked $Python @("-m","pip","install","-r","requirements-local.txt")
 Invoke-Checked $Python @("-m","alembic","upgrade","head")
 if ($Test) { Invoke-Checked $Python @("-m","pytest","tests","-q") }
 Write-Host "Open http://127.0.0.1:8000 after startup. Press Ctrl+C to stop."

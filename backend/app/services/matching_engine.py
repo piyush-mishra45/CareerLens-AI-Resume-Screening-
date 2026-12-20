@@ -1,6 +1,13 @@
 from functools import lru_cache
 import os
-from sklearn.feature_extraction.text import TfidfVectorizer
+from .lightweight import tfidf
+
+try:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+except ModuleNotFoundError as exc:
+    if exc.name != "sklearn":
+        raise
+    TfidfVectorizer = None
 
 WEIGHTS = dict(skills=40, similarity=25, experience=20, education=10, certifications=5)
 
@@ -17,6 +24,8 @@ def similarities(query, choices):
     if name:
         matrix = encoder(name).encode([query, *choices], normalize_embeddings=True)
         return (matrix[1:] @ matrix[0]).clip(0, 1).tolist(), name
+    if TfidfVectorizer is None:
+        return tfidf(query, choices), "TF-IDF"
     matrix = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)).fit_transform(
         [query, *choices]
     )

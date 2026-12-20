@@ -106,5 +106,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if not dist.is_dir():
+    dist = Path(__file__).resolve().parent / "dashboard"
 if dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True), name="dashboard")

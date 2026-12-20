@@ -2,8 +2,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 import re
-import spacy
-from spacy.matcher import PhraseMatcher
+from .lightweight import make_lookup
 from docx import Document
 from pypdf import PdfReader
 
@@ -44,12 +43,25 @@ def extract(filename, raw):
     return text
 
 
-nlp = spacy.blank("en")
-matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
 terms = """Python|Java|JavaScript,JS|TypeScript,TS|React,React.js,ReactJS|Node.js,NodeJS|Angular|Vue|HTML|CSS|Tailwind CSS,Tailwind|C++|C#|Go,Golang|Rust|PHP|Swift|Kotlin|Spring Boot|Django|Flask|FastAPI|SQL|MySQL|PostgreSQL,Postgres|MongoDB|Redis|SQLite|SQLAlchemy|Docker|Kubernetes,K8s|Linux|Git|GitHub Actions|CI/CD|AWS,Amazon Web Services|Azure|GCP,Google Cloud|REST API,REST APIs,RESTful APIs|GraphQL|Microservices|Pytest|Selenium|Excel,Microsoft Excel|Power BI,PowerBI|Tableau|Pandas|NumPy|Matplotlib|Seaborn|Statistics|Machine Learning,ML|Deep Learning|NLP,Natural Language Processing|spaCy|PyTorch|TensorFlow|Scikit-learn,sklearn|Spark,PySpark|Kafka|Airflow|ETL|Snowflake|Data Analysis|Data Visualization|LLM,LLMs|RAG|Communication|Leadership|Agile|Scrum|Figma|Terraform|Jenkins|PowerShell|Bash|Cybersecurity"""
-for group in terms.split("|"):
-    aliases = group.split(",")
-    matcher.add(aliases[0], [nlp.make_doc(a) for a in aliases])
+try:
+    import spacy
+except ModuleNotFoundError as exc:
+    if exc.name != "spacy":
+        raise
+    find_skills = make_lookup(terms)
+else:
+    from spacy.matcher import PhraseMatcher
+    nlp = spacy.blank("en")
+    matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
+    for group in terms.split("|"):
+        aliases = group.split(",")
+        matcher.add(aliases[0], [nlp.make_doc(a) for a in aliases])
+
+    def find_skills(line):
+        for key, _, _ in matcher(nlp.make_doc(line)):
+            yield nlp.vocab.strings[key]
+
 
 degrees = [
     r"\b(?:bachelor\w*|b\.?tech|bsc|bca|b\.?e)\b",
@@ -75,8 +87,7 @@ def parse(text, job=False):
             r"\b(preferred|optional|bonus|nice.to.have|a plus)\b", line, re.I
         ):
             optional = True
-        for key, start, end in matcher(nlp.make_doc(line)):
-            skill = nlp.vocab.strings[key]
+        for skill in find_skills(line):
             evidence.setdefault(skill, line.strip()[:350])
             (preferred if optional else required).add(skill)
     if job:
